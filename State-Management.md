@@ -63,3 +63,73 @@ fun StatelessCounter(
 ```
 
 ## Side Effect
+Side effect is anything that change the state **outside** the `composable` function. The  ideal scenario is that the Composable function must free from side effect since it will trigger the recomposition.
+```kotlin
+var i = 0 // One thing, you should not set a exposed state variable like this
+@Composable
+fun ComposableCode() {
+    i++ // Will caused some side effect since the changed of value
+    Log.d(“Check”, “$i”)
+    Button(onClick = {}){
+        Text(text = "Click")
+    }
+
+}
+```
+
+## Effect Handler
+**But**, sometimes you probably want to have some kind of Side effect in some scenario (like a one-off event). You can use the `Side Effect` API to work with that, this API can control such things.
+- Switch Effect runs on a proper life cycle.
+- selecting Effect is cleared when exiting Composition.
+- reject Suspend Function is canceled when exiting Composition.
+- Effects that depend on varying inputs are automatically cleared and run again when their values ​​change.
+
+Here's some of that 
+- **Laundhed Effect**, is a side effect that that run one time after initial recomposition and after some key state changed inside the parameter, to make things understand. Look at this code
+``` kotlin
+@Composable
+fun MyCountdown() {
+    var timer by remember { mutableStateOf(60) }
+    Text("Countdown : $timer")
+    LaunchedEffect(true) {
+        while (timer > 0) {
+            delay(1000)
+            timer--
+        }
+    }
+}
+```
+Look, since we defined the key to be a constant value (`true`), the inside code timer will be called once (so if you have some toggle mechanism to turn the value to be true / false), the code inside will be re-called again and again for each state-changed. One things example is when you create a splash screen where it only shows one time after an first initial launch of the app.
+
+- **rememberUpdatedState**, this effects works well with `launchedEffect`, ensuring the value of a state won't be restarted after some key inside the `launchedEffect` are changed.
+
+- **rememberCouroutineScope**, as for the `launchedEffect` that only works with Composable function, you can use this for creating a coroutine outside of a composable, like this on the samples of creating a snackbar
+```kotlin
+@Composable
+fun MoviesScreen(snackbarHostState: SnackbarHostState) {
+
+    // Creates a CoroutineScope bound to the MoviesScreen's lifecycle
+    val scope = rememberCoroutineScope()
+
+    Scaffold(
+        snackbarHost = {
+            SnackbarHost(hostState = snackbarHostState)
+        }
+    ) { contentPadding ->
+        Column(Modifier.padding(contentPadding)) {
+            Button(
+                onClick = {
+                    // Create a new coroutine in the event handler to show a snackbar
+                    scope.launch {
+                        snackbarHostState.showSnackbar("Something happened!")
+                    }
+                }
+            ) {
+                Text("Press me")
+            }
+        }
+    }
+}
+```
+
+There are more about this Side Effect API, but I will covered them later. Btw here's the ref to the [docs](https://developer.android.com/develop/ui/compose/side-effects)
