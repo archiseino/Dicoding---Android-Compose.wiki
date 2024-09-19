@@ -133,3 +133,58 @@ fun MoviesScreen(snackbarHostState: SnackbarHostState) {
 ```
 
 There are more about this Side Effect API, but I will covered them later. Btw here's the ref to the [docs](https://developer.android.com/develop/ui/compose/side-effects)
+
+## State Holder and State Management
+In compose, there are kind of State management, but in summary, here's some of that 
+- Composable: untuk manajemen state elemen UI yang simpel.
+- State Holder: untuk manajemen state elemen UI yang kompleks. Berisi state elemen UI dan UI logic. 
+- Architecture Component ViewModel: untuk dapat mengakses business logic sekaligus state UI atau Screen untuk menyiapkan data yang ditampilkan.
+
+**ViewModel** on the other hand part of the Architecture Component, have two jobs, to take the data from data layer (repository) and set that data into the screen.
+
+Also in some cases, ViewModel needs to handle for the state also to take care for configuration changes, integrate with the Hilt DI component, and etc..
+
+Google also recommend you to store the ViewModel state on the `Screen` (not component) level of the app.
+```kotlin
+data class ExampleUiState(
+    val dataToDisplayOnScreen: List<Example> = emptyList(),
+    val errorMessages: String = “”,
+    val loading: Boolean = false
+)
+ 
+class ExampleViewModel(
+    private val repository: MyRepository,
+    private val savedState: SavedStateHandle
+) : ViewModel() {
+ 
+    var uiState by mutableStateOf(ExampleUiState())
+        private set
+ 
+    val data: Flow<List<Data>> = repository.data
+ 
+    // Business logic
+    fun somethingRelatedToBusinessLogic() { /* ... */ }
+}
+ 
+@Composable
+fun ExampleScreen(viewModel: ExampleViewModel = viewModel()) {
+ 
+    val uiState = viewModel.uiState
+    val data = viewModel.data.collectAsState
+    /* ... */
+ 
+    ExampleReusableComponent(
+        someData = uiState.dataToDisplayOnScreen,
+        onDoSomething = { viewModel.somethingRelatedToBusinessLogic() }
+    )
+}
+ 
+@Composable
+fun ExampleReusableComponent(someData: Any, onDoSomething: () -> Unit) {
+    /* ... */
+    Button(onClick = onDoSomething) {
+        Text("Do something")
+    }
+}
+```
+Here's compose state guidelines about [state](https://medium.com/@takahirom/jetpack-compose-state-guideline-494d467b6e76)
